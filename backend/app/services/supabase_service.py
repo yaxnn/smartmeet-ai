@@ -88,10 +88,9 @@ def _create_data_client(user: AuthenticatedUser, settings: Settings) -> Client:
             detail="SUPABASE_URL is not configured.",
         )
 
-    if settings.supabase_service_role_key.strip():
-        return create_client(url, settings.supabase_service_role_key.strip())
-
-    if settings.supabase_anon_key.strip():
+    # Prefer RLS-enforced user-scoped client (anon key + verified user JWT) whenever configured
+    # so PostgreSQL and Storage RLS policies provide defense-in-depth alongside Python checks.
+    if settings.supabase_anon_key.strip() and user.access_token.strip():
         return create_client(
             url,
             settings.supabase_anon_key.strip(),
@@ -99,6 +98,9 @@ def _create_data_client(user: AuthenticatedUser, settings: Settings) -> Client:
                 headers={"Authorization": f"Bearer {user.access_token}"}
             ),
         )
+
+    if settings.supabase_service_role_key.strip():
+        return create_client(url, settings.supabase_service_role_key.strip())
 
     raise HTTPException(
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

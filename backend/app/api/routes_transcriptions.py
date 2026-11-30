@@ -113,12 +113,16 @@ def start_meeting_transcription(
         )
         raise
     except Exception as exc:
-        logger.exception("Unexpected transcription failure for meeting=%s: %s", meeting_id, exc)
+        logger.exception(
+            "Unexpected transcription failure for meeting=%s: %s",
+            meeting_id,
+            type(exc).__name__,
+        )
         supabase_service.update_transcription_status(
             user=user,
             meeting_id=meeting_id,
             status_value="failed",
-            error_message=str(exc),
+            error_message="Unexpected error while transcribing meeting audio.",
             model=model_name,
         )
         raise HTTPException(

@@ -27,7 +27,7 @@ class Settings(BaseSettings):
 
     supabase_url: str = Field(default="")
     supabase_anon_key: str = Field(default="")
-    supabase_service_role_key: str = Field(default="")
+    supabase_service_role_key: str = Field(default="", repr=False)
     supabase_media_bucket: str = "meeting-media"
 
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
@@ -54,11 +54,13 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> List[str]:
-        return [
-            origin.strip().rstrip("/")
-            for origin in self.cors_origins.split(",")
-            if origin.strip().rstrip("/")
-        ]
+        origins: List[str] = []
+        for raw_origin in self.cors_origins.split(","):
+            cleaned = raw_origin.strip().rstrip("/")
+            if not cleaned or cleaned == "*":
+                continue
+            origins.append(cleaned)
+        return origins
 
     @property
     def max_media_size_bytes(self) -> int:

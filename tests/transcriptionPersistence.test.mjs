@@ -75,6 +75,7 @@ const store = {
   },
   audit: {
     rpcCalls: 0,
+    lastRpcArgs: null,
     legacyTranscriptDeleteCalls: 0,
     legacyTranscriptInsertCalls: 0,
     lockQueue: Promise.resolve(),
@@ -163,6 +164,7 @@ function seedMeetings() {
     commitBeforeAbortResponse: false,
   };
   store.audit.rpcCalls = 0;
+  store.audit.lastRpcArgs = null;
   store.audit.legacyTranscriptDeleteCalls = 0;
   store.audit.legacyTranscriptInsertCalls = 0;
   store.audit.activeLocks = 0;
@@ -276,6 +278,7 @@ const server = http.createServer(async (req, res) => {
     store.audit.rpcCalls += 1;
     const raw = await readBody(req);
     const args = JSON.parse(raw || '{}');
+    store.audit.lastRpcArgs = args;
 
     return runWithMeetingLock(async () => {
       const meeting = store.meetings.get(args.p_meeting_id);
@@ -800,4 +803,59 @@ test('10. Retry after an uncertain cancellation outcome recovers cleanly without
     store.transcripts.get(OWNED_MEETING_ID).map((r) => r.segment_order),
     [0, 1, 2, 3, 4]
   );
+});
+
+test('11. Migration 006 fixes PostgreSQL special-form syntax and matches frontend RPC parameter contract', async () => {
+  seedMeetings();
+  await svc.startBrowserMeetingTranscription(OWNED_MEETING_ID, { model: 'tiny' });
+
+  const sqlPath = path.join(
+    REPO_ROOT,
+    'supabase/migrations/006_fix_atomic_transcription_rpc.sql'
+  );
+  const sql = fs.readFileSync(sqlPath, 'utf8');
+  const sqlCodeOnly = sql.replace(/--.*$/gm, '');
+
+  // Must not qualify PostgreSQL syntactic special expressions with pg_catalog.
+  assert.doesNotMatch(sqlCodeOnly, /\bpg_catalog\.(coalesce|nullif|greatest|least)\b/i);
+  assert.match(sqlCodeOnly, /\bcoalesce\(/i);
+  assert.match(sqlCodeOnly, /\bnullif\(/i);
+  assert.match(sqlCodeOnly, /\bgreatest\(/i);
+
+  // Security & signature preservation checks
+  assert.match(sqlCodeOnly, /create or replace function public\.replace_meeting_transcription/i);
+  assert.match(sqlCodeOnly, /\bsecurity invoker\b/i);
+  assert.match(sqlCodeOnly, /\bset search_path = ''/i);
+  assert.match(sqlCodeOnly, /\bfor update;/i);
+  assert.match(sqlCodeOnly, /revoke all on function public\.replace_meeting_transcription[\s\S]*from public, anon;/i);
+  assert.match(sqlCodeOnly, /grant execute on function public\.replace_meeting_transcription[\s\S]*to authenticated;/i);
+
+  // Verify frontend RPC argument names and types match SQL signature
+  const sentArgs = store.audit.lastRpcArgs;
+  assert.ok(sentArgs, 'Expected RPC payload to be recorded');
+  assert.deepEqual(Object.keys(sentArgs).sort(), [
+    'p_duration_seconds',
+    'p_language',
+    'p_meeting_id',
+    'p_model',
+    'p_segments',
+    'p_transcript_text',
+  ]);
+  assert.equal(typeof sentArgs.p_meeting_id, 'string');
+  assert.equal(typeof sentArgs.p_model, 'string');
+  assert.equal(typeof sentArgs.p_language, 'string');
+  assert.equal(typeof sentArgs.p_transcript_text, 'string');
+  assert.equal(typeof sentArgs.p_duration_seconds, 'number');
+  assert.ok(Array.isArray(sentArgs.p_segments));
+  for (const seg of sentArgs.p_segments) {
+    assert.deepEqual(Object.keys(seg).sort(), [
+      'content',
+      'end_ms',
+      'segment_order',
+      'speaker_name',
+      'speaker_role',
+      'start_ms',
+      'timestamp_label',
+    ]);
+  }
 });

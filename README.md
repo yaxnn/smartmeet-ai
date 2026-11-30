@@ -1,36 +1,168 @@
 # SmartMeet AI
 
-Calm, privacy-first meeting intelligence workspace built with **React + Vite + TypeScript**, **FastAPI**, **Supabase** (Auth, PostgreSQL with Row Level Security, and Private Storage), **Whisper.cpp**, and **Google Gemini (`google-genai`)**.
+### A calm, privacy-first workspace for intelligent meeting management.
 
-Upload audio or video recordings, generate timestamped local transcriptions, synthesize structured executive briefs while preserving manual action items, ask grounded questions with clickable transcript citations, and export polished Markdown or PDF reports.
+SmartMeet AI transforms meeting recordings into structured, searchable and actionable information using browser-based speech transcription and generative AI.
+
+Upload audio or video recordings, generate timestamped transcripts, create structured executive briefs, preserve manually created action items, ask grounded questions with clickable transcript citations, and export polished Markdown or PDF reports.
+
+**[Live Demo](https://smartmeet-ai-tau.vercel.app/)** · **[GitHub Repository](https://github.com/yaxnn/smartmeet-ai)**
 
 ---
 
 ## Features
 
-- **Authentication & Route Protection:** Email/password authentication via Supabase Auth with automatic profile creation, session restoration, and user-isolated workspace routes.
-- **Private Media Upload & Signed Playback:** Supports drag-and-drop and file picking for **MP3**, **WAV**, **M4A**, **MP4**, and **MOV** recordings (configurable client limit via `VITE_MAX_UPLOAD_MB`, default `250 MB`). Media uploads directly to the private `meeting-media` Supabase Storage bucket under `{user_id}/{meeting_id}/{filename}` with genuine upload progress and short-lived signed URL playback.
-- **Local Whisper.cpp Speech-to-Text:** FastAPI downloads private media ephemerally, normalizes audio via **FFmpeg** (`mono`, `16 kHz`, PCM 16-bit WAV), runs local **Whisper.cpp** (`base` multilingual default, configurable per request: `tiny`, `base`, `small`, `medium`), persists ordered segments to `public.transcripts`, and cleans up all temporary files.
-- **Gemini AI Executive Summaries & Action Items:** Generates structured `preview_text`, `executive_summary` points, `key_decisions`, and AI-extracted `action_items` (`source = 'ai'`) using `gemini-2.5-flash` (configurable). Regenerating a summary upserts `public.summaries` and replaces only AI-generated items—**manual action items (`source = 'manual'`) are always preserved**.
-- **Ask AI about this Meeting:** Session-scoped, strictly grounded Q&A using the meeting's actual transcript segments, metadata, notes, summary, and action items. Includes verified timestamp citations (clickable to jump and highlight inside the Transcript tab), untrusted-input isolation, explicit "not found" responses when unsupported, and transparent partial-context warnings for very long transcripts.
-- **Dashboard Search, Filters & Sorting:** Live deferred search (`useDeferredValue`) across titles, categories, previews, notes, participants, and action-item tasks; status and category filters; 5 sort orders (`Newest`, `Oldest`, `Longest duration`, `Most open action items`, `Title A–Z`); pipeline status indicators on cards; and loading skeletons.
-- **Workspace Polish, Toasts & Confirmations:** Lightweight `ToastProvider` (`aria-live="polite"`), accessible `ConfirmDialog` safeguards before deleting action items/meetings or regenerating completed AI summaries, `All / Open / Completed` action-item filtering, and non-destructive meeting note editing.
-- **Exports & Print-to-PDF:**
-  - **Download Brief (`.md`)** or **Download Brief + Transcript (`.md`)** generated cleanly from persisted meeting records with safe Markdown escaping.
-  - **Print / Save as PDF** (`window.print()`) backed by `@media print` stylesheets that hide app chrome and output a complete, readable report.
-- **Performance Optimization:** On-demand Workspace transcript hydration (dashboard queries omit full transcript rows) and route/modal `React.lazy` splitting with Vite vendor chunking.
+### Authentication & Workspace
+
+- **Secure Authentication:** Email/password authentication using Supabase Auth, session restoration, automatic profile creation and protected workspace routes.
+- **Meeting Management:** Create, organize, edit and delete meetings through a centralized workspace.
+- **Dashboard Search & Filters:** Deferred live search across meeting titles, categories, previews, notes, participants and action items.
+- **Sorting & Status Tracking:** Five sorting options, category and status filters, pipeline indicators and loading skeletons.
+
+### Private Media Management
+
+- **Audio & Video Uploads:** Drag-and-drop and file-picker support for MP3, WAV, M4A, MP4 and MOV recordings, subject to browser decoding and media compatibility.
+- **Private Supabase Storage:** Recordings are uploaded directly to the private `meeting-media` bucket.
+- **Secure File Organization:** Storage paths follow `{user_id}/{meeting_id}/{filename}`.
+- **Signed Playback:** Short-lived signed URLs provide controlled access to uploaded media.
+- **Upload Progress:** Displays actual upload progress.
+- **Configurable Upload Limits:** Controlled through `VITE_MAX_UPLOAD_MB`. The deployed configuration uses a 50 MB limit.
+
+### Browser-Based Whisper.cpp Transcription
+
+- **Client-Side Processing:** Whisper.cpp compiled to WebAssembly performs transcription directly in the browser.
+- **Web Worker Execution:** Transcription runs in a background Web Worker to keep the main interface responsive.
+- **Audio Processing:** Audio is decoded and resampled to 16 kHz mono before transcription.
+- **Model Management:** Uses a quantized Tiny model by default, with an optional Base model.
+- **Model Caching:** Downloaded models are cached in IndexedDB to reduce repeated downloads.
+- **Progress & Cancellation:** Provides transcription progress, cancellation and retry workflows.
+- **Timestamped Results:** Generates structured transcript segments with timing information.
+- **Persistent Transcripts:** Saves transcript text and ordered segments in Supabase PostgreSQL.
+
+### Gemini AI Executive Summaries
+
+Uses Google Gemini 2.5 Flash through the `google-genai` Python SDK.
+
+Generates structured meeting intelligence, including:
+
+- Executive summary.
+- Discussion highlights.
+- Key decisions.
+- AI-generated action items.
+- Structured meeting brief previews.
+
+**Manual Action Item Preservation:** Regenerating an AI summary replaces only AI-generated action items (`source = 'ai'`). Manually created action items (`source = 'manual'`) are preserved.
+
+### Ask AI About This Meeting
+
+A conversational question-answering interface grounded in the actual meeting records.
+
+- Uses transcript segments, meeting metadata, notes, summaries and action items as context.
+- Provides timestamp-based transcript citations.
+- Allows users to click citations and jump to the corresponding transcript location.
+- Highlights referenced transcript segments.
+- Isolates untrusted meeting content from system instructions.
+- Returns explicit not-found responses when information is unsupported.
+- Displays partial-context warnings for very long transcripts.
+
+### Exports & Reporting
+
+- Download executive briefs as Markdown (`.md`).
+- Download meeting briefs with full transcripts.
+- Print or save meeting reports as PDF.
+- Includes print-specific CSS to remove application navigation and produce readable reports.
+- Applies safe Markdown escaping when generating exports.
+
+### Interface & Performance
+
+- Modern, responsive meeting workspace.
+- Accessible toast notifications using `aria-live="polite"`.
+- Confirmation dialogs for destructive actions.
+- Open and completed action-item filters.
+- Non-destructive meeting note editing.
+- Lazy-loaded workspace routes and modals.
+- Vite vendor chunking and on-demand transcript hydration to reduce unnecessary data loading.
+
+---
+
+## Architecture
+
+SmartMeet AI uses a split architecture with browser-based transcription, a dedicated Python backend for AI operations and Supabase for authentication, storage and persistence.
+
+```text
+                     USER
+                       |
+                       v
+              React + TypeScript
+                  (Vercel)
+                       |
+          +------------+-------------+
+          |                          |
+          v                          v
+    Supabase Services            FastAPI Backend
+    -----------------              (Render)
+    Authentication                  |
+    PostgreSQL                      |
+    Private Storage                  v
+          |                     Google Gemini
+          |                     2.5 Flash
+          |                          |
+          |                     Summaries
+          |                     Ask AI
+          |
+          v
+     Private Meeting Audio
+          |
+          v
+     Signed Media URL
+          |
+          v
+     Browser Web Worker
+          |
+          v
+     Whisper.cpp WASM
+          |
+          v
+     Timestamped Transcript
+          |
+          v
+     Atomic Persistence
+          |
+          v
+      Supabase PostgreSQL
+```
+
+### Application Workflow
+
+1. A user authenticates through Supabase Auth.
+2. The user creates a meeting and uploads a recording.
+3. The recording is stored in the private Supabase Storage bucket.
+4. The frontend obtains a signed URL and processes the recording using Whisper.cpp WebAssembly inside a browser Web Worker.
+5. The transcript and timestamped segments are saved to Supabase through the authenticated persistence workflow.
+6. The user requests an AI summary or asks a question about the meeting.
+7. The frontend sends an authenticated request to FastAPI.
+8. The backend validates the user's identity and meeting ownership, retrieves the relevant meeting context and communicates with Gemini.
+9. The generated results are displayed and persisted in the workspace.
 
 ---
 
 ## Tech Stack
 
-| Layer | Technology |
-| --- | --- |
-| **Frontend** | React 18, TypeScript, Vite 5, Tailwind CSS 3, Radix UI (`Dialog`, `Tabs`), Framer Motion, Lucide Icons |
-| **Backend** | Python 3.10+, FastAPI, Uvicorn, Pydantic v2 / `pydantic-settings`, `supabase-py`, `google-genai` |
-| **Database & Storage** | Supabase PostgreSQL (RLS enabled on all tables), Supabase Auth, Private Supabase Storage (`meeting-media`) |
-| **Media & Speech AI** | FFmpeg, FFprobe, Whisper.cpp CLI (`whisper-cli`) |
-| **LLM Intelligence** | Google Gemini (`gemini-2.5-flash` via `google-genai` SDK) |
+| Layer | Technologies |
+|---|---|
+| Frontend | React 18, TypeScript, Vite 5 |
+| UI & Styling | Tailwind CSS 3, Radix UI, Framer Motion, Lucide Icons |
+| Backend | Python 3.10+, FastAPI, Uvicorn |
+| Validation & Configuration | Pydantic v2, pydantic-settings |
+| Database | Supabase PostgreSQL |
+| Authentication | Supabase Auth |
+| Storage | Private Supabase Storage |
+| Speech Processing | Whisper.cpp, WebAssembly, Web Workers |
+| Audio Processing | Web Audio API, browser audio decoding |
+| Generative AI | Google Gemini 2.5 Flash, `google-genai` |
+| Backend SDK | `supabase-py` |
+| Hosting | Vercel, Render |
+| Version Control | Git, GitHub |
 
 ---
 
@@ -40,35 +172,34 @@ Upload audio or video recordings, generate timestamped local transcriptions, syn
 SmartMeet-AI/
 ├── src/
 │   ├── components/
-│   │   ├── auth/                 # Auth layout wrapper
-│   │   ├── common/               # AmbientBackdrop, BrandLogo
+│   │   ├── auth/                 # Authentication components
+│   │   ├── common/               # Shared UI and ambient backgrounds
 │   │   ├── landing/              # Landing page sections
-│   │   ├── layout/               # AppLayout, AppSidebar, AppTopBar
-│   │   ├── meetings/             # Dashboard cards, StatsGrid, UploadMeetingModal
-│   │   ├── ui/                   # Reusable primitives (Button, Card, Modal, ConfirmDialog, Toast, Tabs, Input, Badge)
-│   │   └── workspace/            # AudioPlayerPlaceholder, SummaryPlaceholder, TranscriptPlaceholder, AskAiPanel
-│   ├── contexts/                 # AuthContext
-│   ├── lib/                      # supabase, backendApi, mediaUpload, exportMeeting, router, utils
-│   ├── pages/                    # LandingPage, LoginPage, SignupPage, DashboardPage, WorkspacePage
-│   ├── services/                 # meetingsService, storageService, transcriptionService, summaryService, qaService, profileService
-│   ├── styles/tokens.css         # CSS design tokens
-│   └── types/                    # TypeScript domain & Supabase database types
+│   │   ├── layout/               # Application layout and navigation
+│   │   ├── meetings/             # Dashboard cards and upload modal
+│   │   ├── ui/                   # Reusable UI primitives
+│   │   └── workspace/            # Transcript, summary and Ask AI panels
+│   ├── contexts/                 # Authentication context
+│   ├── lib/                      # Supabase, API, uploads, exports and utilities
+│   ├── pages/                    # Landing, auth, dashboard and workspace
+│   ├── services/                 # Meeting, storage, transcription and AI services
+│   ├── styles/                   # Design tokens and global styles
+│   └── types/                    # Domain and database types
+│
 ├── backend/
 │   ├── app/
-│   │   ├── api/                  # routes_health, routes_media, routes_transcriptions, routes_summaries, routes_qa
-│   │   ├── core/                 # config (Settings), logging, security (Supabase Bearer verification)
-│   │   ├── schemas/              # media, summary, qa Pydantic models
-│   │   ├── services/             # supabase_service, media_processor, whisper_service, gemini_service
-│   │   └── main.py               # FastAPI app + CORS setup
-│   ├── tests/                    # pytest suite
-│   ├── requirements.txt
-│   └── .env.example
+│   │   ├── api/                  # Health, media, transcription, summary and QA
+│   │   ├── core/                 # Configuration, logging and security
+│   │   ├── schemas/              # Pydantic request and response models
+│   │   ├── services/             # Supabase, media and Gemini services
+│   │   └── main.py               # FastAPI application
+│   ├── tests/                    # Backend automated tests
+│   └── requirements.txt
+│
 ├── supabase/
-│   └── migrations/
-│       ├── 001_initial_schema.sql
-│       ├── 002_storage_meeting_media.sql
-│       ├── 003_transcription_status.sql
-│       └── 004_summary_status.sql
+│   └── migrations/               # Database schema and RPC migrations
+│
+├── tests/                        # Frontend persistence tests
 ├── .env.example
 ├── package.json
 └── vite.config.ts
@@ -78,144 +209,273 @@ SmartMeet-AI/
 
 ## Prerequisites
 
-1. **Node.js 18+** and `npm`
-2. **Python 3.10+**
-3. **Supabase Project** (URL, anon key, and service-role key for backend)
-4. **Google Gemini API Key** (kept strictly in `backend/.env`)
-5. **FFmpeg & FFprobe** installed locally
-6. **Whisper.cpp CLI (`whisper-cli`)** and a GGML model file (default: `ggml-base.bin`)
+1. Node.js 18+ and npm.
+2. Python 3.10+.
+3. A Supabase project.
+4. A Google Gemini API key.
+5. A modern browser supporting WebAssembly and the required audio decoding capabilities.
 
-### Installing FFmpeg & Whisper.cpp (Windows Example)
-
-**FFmpeg:**
-```powershell
-winget install --id Gyan.FFmpeg -e
-# or
-choco install ffmpeg -y
-```
-
-**Whisper.cpp & Multilingual Base Model:**
-1. Download the prebuilt Windows binary (`whisper-bin-x64.zip`) from the official [`ggml-org/whisper.cpp`](https://github.com/ggml-org/whisper.cpp/releases) releases and extract it (for example to `C:\whisper.cpp`).
-2. Download the default multilingual `base` model (`ggml-base.bin`):
-   ```powershell
-   mkdir backend\models -Force
-   curl -L https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin -o backend\models\ggml-base.bin
-   ```
-   *(Optional: place `ggml-tiny.bin`, `ggml-small.bin`, or `ggml-medium.bin` in `backend\models\` as well.)*
+**Note:** The standard browser-transcription workflow does not require installing FFmpeg or a native Whisper.cpp binary. Those dependencies are relevant only when using the optional local native media/transcription workflow.
 
 ---
 
-## Setup & Local Development
+## Local Development
 
-### 1. Apply Supabase Migrations
+### 1. Clone the Repository
 
-Run the SQL files inside `supabase/migrations/` in order in the **Supabase SQL Editor**:
+```bash
+git clone https://github.com/yaxnn/smartmeet-ai.git
+cd smartmeet-ai
+```
 
-1. [`001_initial_schema.sql`](supabase/migrations/001_initial_schema.sql) — Creates `profiles`, `meetings`, `transcripts`, `summaries`, `action_items`, triggers, and Row Level Security policies.
-2. [`002_storage_meeting_media.sql`](supabase/migrations/002_storage_meeting_media.sql) — Adds media metadata columns to `meetings`, creates private bucket `meeting-media` (`public = false`), and configures Storage RLS policies.
-3. [`003_transcription_status.sql`](supabase/migrations/003_transcription_status.sql) — Adds Whisper transcription tracking columns and `transcript_text` to `meetings`.
-4. [`004_summary_status.sql`](supabase/migrations/004_summary_status.sql) — Adds Gemini summary tracking columns to `meetings` and `source` (`'manual' | 'ai'`) to `action_items`.
+### 2. Configure Supabase
 
-### 2. Configure & Run the Frontend
+Create a Supabase project and obtain:
 
-Create `.env.local` in the project root from `.env.example`:
+- Project URL.
+- Anon/public key.
+- Service role key for backend use only.
+
+Apply all SQL migrations in `supabase/migrations/` in numerical order using the Supabase SQL Editor.
+
+The migrations establish the application schema, private storage policies, transcription and summary metadata, and atomic transcript persistence.
+
+### 3. Configure the Frontend
+
+Create `.env.local` in the project root:
 
 ```env
 VITE_SUPABASE_URL=https://your-project-ref.supabase.co
 VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
-VITE_MAX_UPLOAD_MB=250
+
 VITE_BACKEND_API_URL=http://127.0.0.1:8000
+VITE_TRANSCRIPTION_MODE=browser
+VITE_MAX_UPLOAD_MB=50
 ```
 
-Install dependencies and start Vite:
+Install dependencies and start the frontend:
 
-```powershell
+```bash
 npm install
 npm run dev
 ```
 
-Frontend dev server runs at `http://localhost:5173`.
+The Vite development server normally runs at:
 
-### 3. Configure & Run the Backend
+```text
+http://localhost:5173
+```
 
-Create and populate `backend/.env` from `backend/.env.example`:
+### 4. Configure the Backend
+
+Create `backend/.env` using `backend/.env.example` as a reference.
+
+Create and activate a Python virtual environment:
 
 ```powershell
 cd backend
+
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+
+.venv\Scripts\Activate.ps1
+
 pip install -r requirements.txt
-copy .env.example .env
 ```
 
-Update `backend/.env` with your credentials and binary paths:
+Configure the backend environment:
 
 ```env
 SUPABASE_URL=https://your-project-ref.supabase.co
 SUPABASE_ANON_KEY=your-supabase-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
+
 SUPABASE_MEDIA_BUCKET=meeting-media
 
 HOST=127.0.0.1
 PORT=8000
+
 CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 
-FFMPEG_PATH=ffmpeg
-FFPROBE_PATH=ffprobe
-
-WHISPER_CPP_PATH=whisper-cli
-WHISPER_MODELS_DIR=./models
-WHISPER_MODEL=base
-WHISPER_LANGUAGE=auto
-WHISPER_THREADS=4
+TRANSCRIPTION_MODE=browser
 
 GEMINI_API_KEY=your-gemini-api-key
 GEMINI_MODEL=gemini-2.5-flash
 GEMINI_TIMEOUT_SECONDS=60
 ```
 
-Start the FastAPI server from `backend/`:
+Start FastAPI from the `backend/` directory:
 
-```powershell
+```bash
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
----
+The backend will be available at:
 
-## Backend API Endpoints
-
-All routes except `GET /health` require `Authorization: Bearer <supabase_access_token>` and verify that the authenticated user owns the target `meeting_id`.
-
-| Method | Path | Description |
-| --- | --- | --- |
-| `GET` | `/health` | Returns backend readiness for Supabase config, FFmpeg/FFprobe binaries, Whisper.cpp model/binary, and whether `GEMINI_API_KEY` is configured (never exposes secrets). |
-| `POST` | `/api/v1/media/process/{meeting_id}` | Validates ownership, downloads private media temporarily, inspects stream info via FFprobe, and verifies 16 kHz mono WAV normalization. |
-| `POST` | `/api/v1/transcriptions/{meeting_id}` | Runs FFmpeg audio extraction + Whisper.cpp transcription (`{ "model": "base" }`) and saves structured timestamped segments to `public.transcripts`. |
-| `GET` | `/api/v1/transcriptions/{meeting_id}` | Retrieves persisted transcription status, full text, and ordered segments. |
-| `POST` | `/api/v1/summaries/{meeting_id}` | Generates executive summary, discussion points, key decisions, and AI action items via Gemini while preserving manual action items. |
-| `GET` | `/api/v1/summaries/{meeting_id}` | Retrieves persisted summary and action items for the meeting. |
-| `POST` | `/api/v1/qa/{meeting_id}` | Answers a question strictly grounded in the meeting's transcript segments and saved records, returning verified timestamp citations and truncation notices when applicable. |
-
----
-
-## Verification Commands
-
-**Frontend TypeScript check & production build:**
-```powershell
-npm run typecheck
-npm run build
+```text
+http://127.0.0.1:8000
 ```
 
-**Backend test suite (`pytest`):**
+---
+
+## Backend API
+
+Protected API endpoints require:
+
+```http
+Authorization: Bearer <supabase_access_token>
+```
+
+The backend verifies the Supabase access token and validates meeting ownership before processing protected meeting operations.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | Backend health and service configuration status |
+| POST | `/api/v1/media/process/{meeting_id}` | Media processing workflow |
+| POST | `/api/v1/transcriptions/{meeting_id}` | Transcription workflow |
+| GET | `/api/v1/transcriptions/{meeting_id}` | Retrieve transcription status and results |
+| POST | `/api/v1/summaries/{meeting_id}` | Generate an AI meeting summary |
+| GET | `/api/v1/summaries/{meeting_id}` | Retrieve saved summary and action items |
+| POST | `/api/v1/qa/{meeting_id}` | Ask a question about a meeting |
+
+The deployed browser-transcription workflow performs Whisper.cpp processing on the client. The backend supports the configured transcription mode and handles the protected application workflows.
+
+---
+
+## Database & Persistence
+
+Supabase PostgreSQL is used for persistent application data.
+
+Core entities include:
+
+- `profiles`
+- `meetings`
+- `transcripts`
+- `summaries`
+- `action_items`
+
+Database migrations cover:
+
+- Initial schema, triggers and RLS policies.
+- Private meeting-media storage and access policies.
+- Transcription status and transcript metadata.
+- Summary status and manual/AI action-item source tracking.
+- Atomic transcript persistence RPC.
+- PostgreSQL special-form correction for the transcript persistence function.
+
+### Atomic Transcript Persistence
+
+The `replace_meeting_transcription` PostgreSQL RPC provides a transactional transcript replacement workflow.
+
+It:
+
+1. Validates the authenticated user.
+2. Verifies meeting ownership.
+3. Acquires a row lock on the meeting.
+4. Validates transcript segment data.
+5. Replaces transcript segments.
+6. Updates meeting transcription metadata.
+7. Returns the saved segment count and transcription timestamp.
+
+The function uses `SECURITY INVOKER`, an empty `search_path`, and authenticated-user execution permissions.
+
+This prevents partial transcript replacement when a database operation fails.
+
+---
+
+## Security
+
+Security is an important part of SmartMeet AI's architecture.
+
+- **Authentication:** Supabase Auth manages user identity and sessions.
+- **JWT Verification:** Protected FastAPI endpoints verify Supabase access tokens.
+- **Row Level Security:** Database policies restrict access to authenticated users' own records.
+- **Meeting Ownership:** Backend services validate meeting ownership before accessing protected meeting data.
+- **Private Storage:** Uploaded recordings are stored in a non-public Supabase Storage bucket.
+- **Storage Path Validation:** Enforces user and meeting-specific paths and rejects path traversal.
+- **Credential Isolation:** Gemini API and Supabase service-role credentials remain on the backend.
+- **Atomic Database Operations:** Transcript persistence uses a transaction-based PostgreSQL RPC.
+- **AI Context Isolation:** Ask AI treats meeting content as untrusted input and grounds responses in available meeting records.
+- **Citation Validation:** Generated citations are checked against actual transcript timestamps.
+
+Never commit `.env` files, API keys or service-role credentials.
+
+---
+
+## Testing & Verification
+
+### Frontend
+
+```bash
+npm run typecheck
+npm run build
+npm test
+```
+
+### Backend
+
 ```powershell
 backend\.venv\Scripts\python.exe -m pytest backend\tests -v
 ```
 
+Latest recorded verification:
+
+| Check | Result |
+|---|---|
+| Frontend TypeScript check | Passed |
+| Production frontend build | Passed |
+| Transcription persistence tests | 12 passed |
+| Backend automated tests | 29 passed |
+
+The automated persistence tests include a mocked PostgREST workflow and SQL contract checks. They should not be interpreted as a live PostgreSQL integration test.
+
 ---
 
-## Security Notes
+## Deployment
 
-- **Row Level Security:** All application tables (`profiles`, `meetings`, `transcripts`, `summaries`, `action_items`) enforce Supabase RLS policies scoped to the authenticated user.
-- **Private Media Bucket:** `meeting-media` is private (`public = false`); storage policies and backend validators enforce `{user_id}/{meeting_id}/{filename}` paths and prevent path traversal.
-- **Credential Isolation:** `GEMINI_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` must exist **only** in `backend/.env` and never in `.env.local`, `src/`, or client bundles. Gemini SDK errors are sanitized server-side before logging or returning responses.
-- **Prompt Injection & Context Boundaries:** Ask AI wraps meeting transcripts, saved records, session history, and user questions as untrusted data delimited from `system_instruction`, enforces input length caps, filters citations against real transcript timestamps, and reports partial context explicitly on very long recordings.
+SmartMeet AI is deployed using a split frontend/backend architecture.
+
+| Service | Responsibility |
+|---|---|
+| Vercel Hobby | React frontend |
+| Render Free | FastAPI backend |
+| Supabase Free | Authentication, PostgreSQL and private media storage |
+| Google Gemini API | AI summaries and conversational Q&A |
+
+### Production Architecture
+
+- Frontend: Vercel.
+- Backend: Render using native Python deployment.
+- Database: Supabase PostgreSQL.
+- Authentication: Supabase Auth.
+- Media storage: Private Supabase Storage.
+- Transcription: Browser-based Whisper.cpp WebAssembly.
+- AI: Google Gemini 2.5 Flash.
+
+The browser-based transcription architecture avoids the need to maintain a dedicated Whisper model and transcription binary on the Render deployment.
+
+**Deployment considerations:** Free-tier hosting can introduce backend cold starts, resource limitations, API quotas and storage constraints. Initial Whisper model downloads and client-device capabilities can also affect transcription performance.
+
+---
+
+## Future Improvements
+
+- Improved long-recording transcription performance.
+- More advanced speaker identification.
+- Additional export formats.
+- Meeting collaboration and sharing.
+- Advanced transcript search and analytics.
+- More granular AI context controls.
+
+---
+
+## Author
+
+**Muhammed Yaseen**
+
+- Portfolio: https://yaxnn.vercel.app/
+- GitHub: https://github.com/yaxnn
+- LinkedIn: https://www.linkedin.com/in/muhammed-yaseen-a7675524b/
+
+---
+
+*SmartMeet AI — turning conversations into structured knowledge and actionable insights.*

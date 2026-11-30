@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+
+# Build & tool caches
+dist/
+.vite/
+*.tsbuildinfo
+
+# Environment variables (keep *.env.example tracked)
+.env
+.env.*
+.env.local
+.env.*.local
+backend/.env
+backend/.env.*
+backend/.env.local
+backend/.env.*.local
+!.env.example
+!backend/.env.example
+
+# Python / FastAPI backend & Whisper models
+.venv/
+venv/
+backend/.venv/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+backend/models/
+backend/models/*.bin
+backend/tmp/
+tmp/
+supabase/.temp/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+*.log
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,40 @@
+:root {
+  /* Core Backgrounds — Pale Grey-Blue Canvas */
+  --bg-canvas: #edf1f6;
+  --bg-canvas-muted: #e3e9f1;
+  --bg-subtle: #f4f7fa;
+
+  /* Warm Off-White Surfaces */
+  --surface-card: #faf9f6;
+  --surface-elevated: #ffffff;
+  --surface-warm: #f5f2ec;
+
+  /* Ink & Typography */
+  --ink-primary: #171b22;
+  --ink-secondary: #4a5568;
+  --ink-muted: #778396;
+
+  /* Vibrant Coral-Red / Warm Orange Accents */
+  --accent-coral: #ff5a36;
+  --accent-coral-hover: #eb4a27;
+  --accent-orange: #ff8647;
+  --accent-peach: #ffb68a;
+
+  /* Borders */
+  --border-subtle: rgba(23, 27, 34, 0.08);
+  --border-strong: rgba(23, 27, 34, 0.14);
+
+  /* Semantic Tints */
+  --status-sage-bg: #eaf4ee;
+  --status-sage-text: #1f6b47;
+  --status-amber-bg: #fff3e6;
+  --status-amber-text: #a45112;
+  --status-slate-bg: #e8edf4;
+  --status-slate-text: #3f4b5e;
+
+  /* Radii */
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.375rem;
+  --radius-3xl: 1.75rem;
+}
